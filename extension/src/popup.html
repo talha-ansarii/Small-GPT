@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+   <meta charset="UTF-8" />
+   <title>Small GPT</title>
+   <style>
+      * {
+         box-sizing: border-box;
+      }
+
+      body {
+         margin: 0;
+         font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+         width: 360px;
+         height: 560px;
+         color: #2b251e;
+         background: #f4f0ea;
+         overflow: hidden;
+      }
+
+      .chat {
+         display: flex;
+         flex-direction: column;
+         height: 100%;
+         background: #f4f0ea;
+      }
+
+      .header {
+         padding: 14px 16px;
+         border-bottom: 1px solid #e3ddd4;
+         background: #ffffff;
+         position: relative;
+      }
+
+      .header-content {
+         display: flex;
+         align-items: center;
+         gap: 10px;
+      }
+
+      .logo {
+         width: 28px;
+         height: 28px;
+         border-radius: 6px;
+         background: linear-gradient(135deg, #cc9c66 0%, #d4a574 100%);
+         display: flex;
+         align-items: center;
+         justify-content: center;
+         font-weight: 700;
+         font-size: 13px;
+         color: white;
+      }
+      .logo-img {
+         width: 100%;
+         height: 100%;
+         border-radius: 6px;
+         object-fit: cover;
+         display: block;
+      }
+      .logo-img.dark { display: none; }
+      body.dark-mode .logo-img.light { display: none; }
+      body.dark-mode .logo-img.dark { display: block; }
+
+      .header-text {
+         flex: 1;
+      }
+
+      .header-title {
+         font-weight: 500;
+         font-size: 15px;
+         color: #2b251e;
+         margin: 0;
+         line-height: 1.2;
+      }
+
+      .header-status {
+         font-size: 11px;
+         color: #6b5d52;
+         margin-top: 2px;
+      }
+
+      .theme-toggle {
+         width: 32px;
+         height: 32px;
+         border-radius: 8px;
+         border: 1px solid #d4cdc1;
+         background: #ffffff;
+         cursor: pointer;
+         display: flex;
+         align-items: center;
+         justify-content: center;
+         font-size: 16px;
+         transition: all 0.15s ease;
+      }
+
+      .theme-toggle:hover {
+         background: #faf8f5;
+         border-color: #cc9c66;
+      }
+
+      .banner {
+         display: none;
+         gap: 10px;
+         align-items: flex-start;
+         padding: 10px 16px;
+         border-bottom: 1px solid #e3ddd4;
+         background: #fef7ed;
+         border-left: 3px solid #cc9c66;
+      }
+
+      .banner-icon {
+         font-size: 16px;
+         margin-top: 2px;
+      }
+
+      .banner-content {
+         flex: 1;
+         font-size: 12px;
+         color: #6b5d52;
+         line-height: 1.5;
+      }
+
+      .banner button {
+         background: #2b251e;
+         color: white;
+         border: none;
+         border-radius: 6px;
+         padding: 6px 12px;
+         cursor: pointer;
+         font-size: 11px;
+         font-weight: 500;
+         transition: all 0.15s ease;
+      }
+
+      .banner button:hover {
+         background: #3d352a;
+      }
+
+      .actions {
+         display: flex;
+         gap: 8px;
+         padding: 10px 16px;
+         border-bottom: 1px solid #e3ddd4;
+         background: #ffffff;
+         overflow-x: auto;
+      }
+
+      .actions::-webkit-scrollbar {
+         height: 0;
+      }
+
+      .actions button {
+         background: #ffffff;
+         border: 1px solid #d4cdc1;
+         border-radius: 8px;
+         padding: 6px 12px;
+         font-size: 12px;
+         cursor: pointer;
+         color: #2b251e;
+         font-weight: 500;
+         white-space: nowrap;
+         transition: all 0.15s ease;
+      }
+
+      .actions button:hover {
+         background: #faf8f5;
+         border-color: #cc9c66;
+      }
+
+      .actions button:active {
+         transform: scale(0.98);
+      }
+
+      .hidden {
+         display: none;
+      }
+
+      .messages {
+         flex: 1;
+         overflow-y: auto;
+         padding: 16px;
+         background: #f4f0ea;
+      }
+
+      .messages::-webkit-scrollbar {
+         width: 6px;
+      }
+
+      .messages::-webkit-scrollbar-track {
+         background: transparent;
+      }
+
+      .messages::-webkit-scrollbar-thumb {
+         background: #d4cdc1;
+         border-radius: 10px;
+      }
+
+      .msg-wrap {
+         position: relative;
+         margin-bottom: 16px;
+         animation: slideIn 0.2s ease;
+      }
+
+      @keyframes slideIn {
+         from {
+            opacity: 0;
+            transform: translateY(8px);
+         }
+
+         to {
+            opacity: 1;
+            transform: translateY(0);
+         }
+      }
+
+      .msg {
+         max-width: 85%;
+         line-height: 1.5;
+         white-space: pre-wrap;
+         word-break: break-word;
+         font-size: 13px;
+      }
+
+      .msg.user {
+         margin-left: auto;
+         background: #2b251e;
+         color: white;
+         padding: 10px 14px;
+         border-radius: 18px 18px 4px 18px;
+      }
+
+      .msg.assistant {
+         margin-right: auto;
+         background: #ffffff;
+         border: 1px solid #e3ddd4;
+         padding: 10px 14px;
+         border-radius: 18px 18px 18px 4px;
+         color: #2b251e;
+      }
+
+      /* Markdown styling */
+      .md * {
+         line-height: 1.6;
+      }
+
+      .md p {
+         margin: 0 0 10px 0;
+      }
+
+      .md p:last-child {
+         margin-bottom: 0;
+      }
+
+      .md h1,
+      .md h2,
+      .md h3 {
+         margin: 12px 0 8px;
+         font-weight: 600;
+         color: #2b251e;
+      }
+
+      .md h1 {
+         font-size: 16px;
+      }
+
+      .md h2 {
+         font-size: 14px;
+      }
+
+      .md h3 {
+         font-size: 13px;
+      }
+
+      .md ul,
+      .md ol {
+         margin: 0 0 10px 20px;
+         padding: 0;
+      }
+
+      .md li {
+         margin: 4px 0;
+      }
+
+      .md code {
+         background: #faf8f5;
+         border: 1px solid #e3ddd4;
+         border-radius: 4px;
+         padding: 2px 6px;
+         font-family: 'SF Mono', 'Monaco', 'Cascadia Code', 'Roboto Mono', monospace;
+         font-size: 12px;
+         color: #8b5a3c;
+      }
+
+      .md pre {
+         background: #faf8f5;
+         border: 1px solid #e3ddd4;
+         border-radius: 8px;
+         padding: 12px;
+         overflow: auto;
+         margin: 10px 0;
+      }
+
+      .md pre code {
+         border: none;
+         padding: 0;
+         background: transparent;
+      }
+
+      /* Loading skeleton */
+      @keyframes shine {
+         0% {
+            background-position: -200px 0;
+         }
+
+         100% {
+            background-position: calc(200px + 100%) 0;
+         }
+      }
+
+      .skeleton-line {
+         height: 12px;
+         border-radius: 6px;
+         margin-bottom: 10px;
+         background: linear-gradient(90deg, #e3ddd4 0px, #d4cdc1 40px, #e3ddd4 80px);
+         background-size: 200px 100%;
+         animation: shine 1.2s ease-in-out infinite;
+      }
+
+      .msg-actions {
+         position: absolute;
+         right: 6px;
+         top: -2px;
+         display: flex;
+         gap: 4px;
+         opacity: 0;
+         transition: opacity 0.15s ease;
+      }
+
+      .msg-wrap:hover .msg-actions {
+         opacity: 1;
+      }
+
+      .msg-actions button {
+         background: #ffffff;
+         border: 1px solid #d4cdc1;
+         border-radius: 6px;
+         padding: 4px 8px;
+         font-size: 10px;
+         cursor: pointer;
+         color: #6b5d52;
+         font-weight: 500;
+         transition: all 0.15s ease;
+      }
+
+      .msg-actions button:hover {
+         background: #faf8f5;
+         border-color: #cc9c66;
+      }
+
+      .inputbar {
+         display: flex;
+         gap: 8px;
+         border-top: 1px solid #e3ddd4;
+         padding: 12px 16px;
+         background: #ffffff;
+      }
+
+      .inputbar textarea {
+         resize: none;
+         height: 44px;
+         flex: 1;
+         padding: 12px 14px;
+         border: 1px solid #d4cdc1;
+         border-radius: 10px;
+         outline: none;
+         background: #ffffff;
+         color: #2b251e;
+         font-size: 13px;
+         transition: all 0.15s ease;
+         font-family: inherit;
+      }
+
+      .inputbar textarea:focus {
+         border-color: #cc9c66;
+         box-shadow: 0 0 0 3px rgba(204, 156, 102, 0.1);
+      }
+
+      .inputbar textarea::placeholder {
+         color: #9a8f82;
+      }
+
+      .inputbar button {
+         background: #2b251e;
+         color: white;
+         border: none;
+         border-radius: 10px;
+         padding: 0 18px;
+         cursor: pointer;
+         font-weight: 500;
+         font-size: 13px;
+         transition: all 0.15s ease;
+      }
+
+      .inputbar button:hover {
+         background: #3d352a;
+      }
+
+      .inputbar button:active {
+         transform: scale(0.98);
+      }
+
+      .inputbar button:disabled {
+         opacity: 0.5;
+         cursor: not-allowed;
+      }
+
+      .hint {
+         font-size: 10px;
+         color: #9a8f82;
+         padding: 0 16px 10px 16px;
+         border-top: 1px solid #e3ddd4;
+         background: #ffffff;
+         text-align: center;
+         letter-spacing: 0.3px;
+      }
+
+      .toast {
+         position: fixed;
+         left: 16px;
+         right: 16px;
+         bottom: 90px;
+         background: #2b251e;
+         color: white;
+         border: none;
+         border-radius: 10px;
+         padding: 12px 16px;
+         font-size: 12px;
+         display: none;
+         z-index: 50;
+         box-shadow: 0 4px 16px rgba(43, 37, 30, 0.3);
+         animation: toastIn 0.2s ease;
+      }
+
+      @keyframes toastIn {
+         from {
+            opacity: 0;
+            transform: translateY(10px);
+         }
+
+         to {
+            opacity: 1;
+            transform: translateY(0);
+         }
+      }
+
+      /* Dark mode styles */
+      body.dark-mode {
+         background: #1a1816;
+         color: #e8e3db;
+      }
+
+      body.dark-mode .chat {
+         background: #1a1816;
+      }
+
+      body.dark-mode .header {
+         background: #25221f;
+         border-bottom-color: #3d352a;
+      }
+
+      body.dark-mode .header-title {
+         color: #e8e3db;
+      }
+
+      body.dark-mode .header-status {
+         color: #9a8f82;
+      }
+
+      body.dark-mode .theme-toggle {
+         background: #2b251e;
+         border-color: #3d352a;
+      }
+
+      body.dark-mode .theme-toggle:hover {
+         background: #3d352a;
+         border-color: #cc9c66;
+      }
+
+      body.dark-mode .banner {
+         background: #2b251e;
+         border-left-color: #cc9c66;
+      }
+
+      body.dark-mode .banner-content {
+         color: #9a8f82;
+      }
+
+      body.dark-mode .actions {
+         background: #25221f;
+         border-bottom-color: #3d352a;
+      }
+
+      body.dark-mode .actions button {
+         background: #2b251e;
+         border-color: #3d352a;
+         color: #e8e3db;
+      }
+
+      body.dark-mode .actions button:hover {
+         background: #3d352a;
+         border-color: #cc9c66;
+      }
+
+      body.dark-mode .messages {
+         background: #1a1816;
+      }
+
+      body.dark-mode .messages::-webkit-scrollbar-thumb {
+         background: #3d352a;
+      }
+
+      body.dark-mode .msg.user {
+         background: #e8e3db;
+         color: #1a1816;
+      }
+
+      body.dark-mode .msg.assistant {
+         background: #2b251e;
+         border-color: #3d352a;
+         color: #e8e3db;
+      }
+
+      body.dark-mode .md h1,
+      body.dark-mode .md h2,
+      body.dark-mode .md h3 {
+         color: #e8e3db;
+      }
+
+      body.dark-mode .md code {
+         background: #25221f;
+         border-color: #3d352a;
+         color: #d4a574;
+      }
+
+      body.dark-mode .md pre {
+         background: #25221f;
+         border-color: #3d352a;
+      }
+
+      body.dark-mode .skeleton-line {
+         background: linear-gradient(90deg, #2b251e 0px, #3d352a 40px, #2b251e 80px);
+      }
+
+      body.dark-mode .msg-actions button {
+         background: #25221f;
+         border-color: #3d352a;
+         color: #9a8f82;
+      }
+
+      body.dark-mode .msg-actions button:hover {
+         background: #2b251e;
+         border-color: #cc9c66;
+      }
+
+      body.dark-mode .inputbar {
+         background: #25221f;
+         border-top-color: #3d352a;
+      }
+
+      body.dark-mode .inputbar textarea {
+         background: #2b251e;
+         border-color: #3d352a;
+         color: #e8e3db;
+      }
+
+      body.dark-mode .inputbar textarea:focus {
+         border-color: #cc9c66;
+         box-shadow: 0 0 0 3px rgba(204, 156, 102, 0.15);
+      }
+
+      body.dark-mode .inputbar textarea::placeholder {
+         color: #6b5d52;
+      }
+
+      body.dark-mode .inputbar button {
+         background: #e8e3db;
+         color: #1a1816;
+      }
+
+      body.dark-mode .inputbar button:hover {
+         background: #f4f0ea;
+      }
+
+      body.dark-mode .hint {
+         background: #25221f;
+         border-top-color: #3d352a;
+         color: #6b5d52;
+      }
+
+      body.dark-mode .toast {
+         background: #e8e3db;
+         color: #1a1816;
+      }
+   </style>
+</head>
+
+<body>
+   <div class="chat">
+      <div class="header">
+         <div class="header-content">
+            <div class="logo">
+               <img class="logo-img light" src="/logo_for_light_theme.png" alt="Small GPT logo" />
+               <img class="logo-img dark" src="/lofo_for_dark_theme.png" alt="Small GPT logo dark" />
+            </div>
+            <div class="header-text">
+               <div class="header-title">Small GPT</div>
+               <div class="header-status">Ready to help</div>
+            </div>
+            <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+               <span id="themeIcon">🌙</span>
+            </button>
+         </div>
+      </div>
+      <div id="pdfHint" class="banner">
+         <span class="banner-icon">📄</span>
+         <div class="banner-content">
+            PDF detected. Chrome blocks selection in PDFs. Copy text (Cmd/Ctrl+C), then click "Use clipboard".
+         </div>
+         <button id="bannerClipboard">Use clipboard</button>
+      </div>
+      <div class="actions">
+         <button id="actionClipboard">📋 Clipboard</button>
+         <button id="actionExplain">💡 Explain</button>
+         <button id="actionSummarize">📝 Summarize</button>
+      </div>
+      <div id="messages" class="messages"></div>
+      <div class="hint">⌘⇧F / Ctrl+Shift+F</div>
+      <div class="inputbar">
+         <textarea id="input" placeholder="Ask anything..."></textarea>
+         <button id="send">Send</button>
+      </div>
+   </div>
+   <div id="toast" class="toast"></div>
+
+   <script type="module" src="./popup.ts"></script>
+</body>
+
+</html>
